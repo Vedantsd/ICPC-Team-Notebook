@@ -1,0 +1,360 @@
+\icpcsec{graphs}{Graphs}
+
+\icpcsub{bfs}{BFS \& Grid BFS}{O(V+E)}
+\begin{lstlisting}
+vector<int> bfs(const vector<vector<int>>& g, int s,
+                vector<int>& par) {
+  vector<int> d(g.size(), -1); par.assign(g.size(), -1);
+  queue<int> q; q.push(s); d[s] = 0;
+  while (!q.empty()) {
+    int u = q.front(); q.pop();
+    for (int v : g[u]) if (d[v] == -1)
+      d[v] = d[u] + 1, par[v] = u, q.push(v);
+  }
+  return d;
+}
+vector<int> getPath(const vector<int>& par, int t) {
+  vector<int> p; for (int v=t; v!=-1; v=par[v]) p.push_back(v);
+  reverse(all(p)); return p;
+}
+const int dr[]={-1,1,0,0}, dc[]={0,0,-1,1};
+int gridBFS(const vector<string>& g,
+            int sr, int sc, int tr, int tc) {
+  int R = g.size(), C = g[0].size();
+  vector<vector<int>> d(R, vector<int>(C, -1));
+  queue<pii> q; q.push({sr, sc}); d[sr][sc] = 0;
+  while (!q.empty()) {
+    auto [r, c] = q.front(); q.pop();
+    for (int k = 0; k < 4; k++) {
+      int nr = r + dr[k], nc = c + dc[k];
+      if (nr<0||nr>=R||nc<0||nc>=C||g[nr][nc]=='#'||d[nr][nc]!=-1)
+        continue;
+      d[nr][nc] = d[r][c] + 1; q.push({nr, nc});
+    }
+  }
+  return d[tr][tc];
+}
+\end{lstlisting}
+
+\icpcsub{bfs01}{0-1 BFS}{O(V+E)}
+\begin{lstlisting}
+vector<int> bfs01(const vector<vector<pii>>& g, int s) {
+  vector<int> d(g.size(), INT_MAX); deque<int> dq;
+  d[s] = 0; dq.push_back(s);
+  while (!dq.empty()) {
+    int u = dq.front(); dq.pop_front();
+    for (auto [v, w] : g[u]) if (d[u] + w < d[v]) {
+      d[v] = d[u] + w;
+      if (w == 0) dq.push_front(v); else dq.push_back(v);
+    }
+  }
+  return d;
+}
+\end{lstlisting}
+
+\icpcsub{dijk}{Dijkstra (Non-negative Weights)}{O((V+E) log V)}
+\begin{lstlisting}
+vector<ll> dijkstra(const vector<vector<pair<int,ll>>>& g, int s,
+                    vector<int>& par) {
+  vector<ll> d(g.size(), INF); par.assign(g.size(), -1);
+  priority_queue<pair<ll,int>,vector<pair<ll,int>>,greater<>> pq;
+  d[s] = 0; pq.push({0, s});
+  while (!pq.empty()) {
+    auto [du, u] = pq.top(); pq.pop();
+    if (du > d[u]) continue;
+    for (auto [v, w] : g[u]) if (d[u] + w < d[v])
+      d[v] = d[u] + w, par[v] = u, pq.push({d[v], v});
+  }
+  return d;
+}
+\end{lstlisting}
+
+\icpcsub{bf}{Bellman-Ford \& Floyd-Warshall}{O(VE) / O($V^3$)}
+\begin{lstlisting}
+struct Edge { int u, v; ll w; };
+bool bellmanFord(int n, const vector<Edge>& es, int s,
+                 vector<ll>& d) { // false if neg cycle reachable
+  d.assign(n, INF); d[s] = 0;
+  for (int i = 0; i < n - 1; i++) {
+    bool ch = false;
+    for (auto& e : es) if (d[e.u] < INF && d[e.u]+e.w < d[e.v])
+      d[e.v] = d[e.u] + e.w, ch = true;
+    if (!ch) break;
+  }
+  for (auto& e : es)
+    if (d[e.u] < INF && d[e.u] + e.w < d[e.v]) return false;
+  return true;
+}
+void floyd(vector<vector<ll>>& d) { // neg cycle iff d[i][i] < 0
+  int n = d.size();
+  for (int k = 0; k < n; k++) for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++)
+      if (d[i][k] < INF && d[k][j] < INF)
+        d[i][j] = min(d[i][j], d[i][k] + d[k][j]);
+}
+\end{lstlisting}
+
+\icpcsub{topo}{Topological Sort (Kahn's)}{O(V+E)}
+\begin{lstlisting}
+// |order| < n => cycle. Min-heap => lex smallest order.
+vector<int> topoSort(const vector<vector<int>>& g) {
+  int n = g.size(); vector<int> in(n, 0), ord;
+  for (int u = 0; u < n; u++) for (int v : g[u]) in[v]++;
+  queue<int> q;
+  for (int u = 0; u < n; u++) if (!in[u]) q.push(u);
+  while (!q.empty()) {
+    int u = q.front(); q.pop(); ord.push_back(u);
+    for (int v : g[u]) if (--in[v] == 0) q.push(v);
+  }
+  return ord;
+}
+\end{lstlisting}
+
+\icpcsub{bip}{Bipartite Check}{O(V+E)}
+\begin{lstlisting}
+bool isBipartite(const vector<vector<int>>& g, vector<int>& c) {
+  int n = g.size(); c.assign(n, -1);
+  for (int s = 0; s < n; s++) if (c[s] == -1) {
+    queue<int> q; q.push(s); c[s] = 0;
+    while (!q.empty()) {
+      int u = q.front(); q.pop();
+      for (int v : g[u]) {
+        if (c[v] == -1) c[v] = c[u] ^ 1, q.push(v);
+        else if (c[v] == c[u]) return false;
+      }
+    }
+  }
+  return true;
+}
+\end{lstlisting}
+
+\icpcsub{mst}{MST (Kruskal)}{O(E log E)}
+\begin{lstlisting}
+ll kruskal(int n, vector<Edge> es, vector<Edge>& used) {
+  sort(all(es), [](auto& a, auto& b){ return a.w < b.w; });
+  DSU dsu(n); ll tot = 0; used.clear();
+  for (auto& e : es) if (dsu.unite(e.u, e.v))
+    tot += e.w, used.push_back(e);
+  return tot; // disconnected if used.size() < n - 1
+}
+\end{lstlisting}
+
+\icpcsub{bridge}{Bridges \& Articulation Points}{O(V+E)}
+\begin{lstlisting}
+struct Bridges { // undirected, multi-edges OK
+  int n, t = 0; vector<vector<pii>> g; // {v, edge_id}
+  vector<int> tin, low; vector<bool> cut; vector<pii> br;
+  Bridges(int n): n(n), g(n), tin(n,-1), low(n), cut(n,false) {}
+  void add(int u, int v, int id) {
+    g[u].push_back({v, id}); g[v].push_back({u, id});
+  }
+  void dfs(int u, int pe) {
+    tin[u] = low[u] = t++; int ch = 0;
+    for (auto [v, id] : g[u]) {
+      if (id == pe) continue;
+      if (tin[v] != -1) low[u] = min(low[u], tin[v]);
+      else {
+        dfs(v, id); ch++; low[u] = min(low[u], low[v]);
+        if (low[v] > tin[u]) br.push_back({u, v});
+        if (pe != -1 && low[v] >= tin[u]) cut[u] = true;
+      }
+    }
+    if (pe == -1 && ch > 1) cut[u] = true;
+  }
+  void run(){ for(int i=0;i<n;i++) if(tin[i]==-1) dfs(i,-1); }
+};
+\end{lstlisting}
+
+\icpcsub{scc}{SCC (Kosaraju)}{O(V+E)}
+\begin{lstlisting}
+struct SCC { // comp[] in topo order of condensed DAG
+  int n, cnt = 0; vector<vector<int>> g, rg;
+  vector<int> ord, comp; vector<bool> vis;
+  SCC(int n): n(n), g(n), rg(n), comp(n,-1), vis(n,false) {}
+  void add(int u,int v){ g[u].push_back(v); rg[v].push_back(u); }
+  void d1(int u) {
+    vis[u] = true;
+    for (int v : g[u]) if (!vis[v]) d1(v);
+    ord.push_back(u);
+  }
+  void d2(int u, int c) {
+    comp[u] = c;
+    for (int v : rg[u]) if (comp[v] == -1) d2(v, c);
+  }
+  void run() {
+    for (int i = 0; i < n; i++) if (!vis[i]) d1(i);
+    for (int i = n-1; i >= 0; i--)
+      if (comp[ord[i]] == -1) d2(ord[i], cnt++);
+  }
+};
+\end{lstlisting}
+
+\icpcsub{twosat}{2-SAT (Uses SCC)}{O(V+E)}
+\begin{lstlisting}
+struct TwoSAT { // 0..n-1; 2*x = true, 2*x+1 = false
+  int n; SCC scc; vector<int> ans;
+  TwoSAT(int n) : n(n), scc(2 * n), ans(n) {}
+  void addOr(int a, bool va, int b, bool vb) {
+    int u = 2*a + !va, v = 2*b + !vb;
+    scc.add(u ^ 1, v); scc.add(v ^ 1, u);
+  }
+  bool solve() {
+    scc.run();
+    for (int i = 0; i < n; i++) {
+      if (scc.comp[2*i] == scc.comp[2*i+1]) return false;
+      ans[i] = scc.comp[2*i] > scc.comp[2*i+1];
+    }
+    return true;
+  }
+};
+\end{lstlisting}
+
+\icpcsub{euler}{Eulerian Path (Hierholzer, Directed)}{O(V+E)}
+\begin{lstlisting}
+// Requires: start has out-in=1, end has in-out=1 (or all equal)
+// Undirected: track used[edge_id] and store {v, id}.
+vector<int> eulerPath(vector<vector<int>>& g, int start) {
+  vector<int> st = {start}, path;
+  while (!st.empty()) {
+    int u = st.back();
+    if (g[u].empty()) path.push_back(u), st.pop_back();
+    else { int v=g[u].back(); g[u].pop_back(); st.push_back(v); }
+  }
+  reverse(all(path)); return path; // check path.size() == E+1
+}
+\end{lstlisting}
+
+\icpcsub{kuhn}{Maximum Bipartite Matching (Kuhn)}{O(VE)}
+\begin{lstlisting}
+struct Kuhn {
+  int L, R, timer = 0;
+  vector<vector<int>> g; vector<int> mR, vis;
+  Kuhn(int L, int R): L(L), R(R), g(L), mR(R,-1), vis(L,0) {}
+  void add(int u, int v) { g[u].push_back(v); }
+  bool dfs(int u) {
+    if (vis[u] == timer) return false;
+    vis[u] = timer;
+    for (int v : g[u]) if (mR[v] == -1 || dfs(mR[v]))
+      return mR[v] = u, true;
+    return false;
+  }
+  int match() {
+    int res = 0;
+    for (int u = 0; u < L; u++) { timer++; res += dfs(u); }
+    return res;
+  }
+};
+\end{lstlisting}
+
+\icpcsub{lca}{LCA (Iterative Binary Lifting)}{O(n log n) / O(log n)}
+\begin{lstlisting}
+struct LCA {
+  int n, LOG = 1; vector<vector<int>> up; vector<int> dep;
+  LCA(const vector<vector<int>>& g, int root = 0) : n(g.size()) {
+    while ((1 << LOG) < n) LOG++;
+    up.assign(LOG+1, vector<int>(n, root)); dep.assign(n, 0);
+    vector<int> st = {root}; vector<bool> seen(n, false);
+    seen[root] = true;
+    while (!st.empty()) {
+      int u = st.back(); st.pop_back();
+      for (int v : g[u]) if (!seen[v])
+        seen[v]=true,dep[v]=dep[u]+1,up[0][v]=u,st.push_back(v);
+    }
+    for (int k = 1; k <= LOG; k++) for (int v = 0; v < n; v++)
+      up[k][v] = up[k-1][up[k-1][v]];
+  }
+  int kth(int v, int k) {
+    for (int i = 0; i <= LOG; i++) if ((k>>i)&1) v = up[i][v];
+    return v;
+  }
+  int lca(int a, int b) {
+    if (dep[a] < dep[b]) swap(a, b);
+    a = kth(a, dep[a] - dep[b]); if (a == b) return a;
+    for (int k = LOG; k >= 0; k--)
+      if (up[k][a] != up[k][b]) a = up[k][a], b = up[k][b];
+    return up[0][a];
+  }
+  int dist(int a, int b) { return dep[a]+dep[b]-2*dep[lca(a,b)]; }
+};
+\end{lstlisting}
+
+\icpcsub{tree}{Tree Diameter \& Euler Tour}{O(n)}
+\begin{lstlisting}
+pii farthest(const vector<vector<int>>& g, int s) {
+  vector<int> par, d = bfs(g, s, par); int b = s;
+  for (int v = 0; v < (int)g.size(); v++) if (d[v]>d[b]) b = v;
+  return {b, d[b]};
+}
+int treeDiam(const vector<vector<int>>& g) {
+  return farthest(g, farthest(g, 0).first).second;
+}
+struct EulerTour { // subtree v = [tin[v], tout[v]]
+  vector<int> tin, tout, sub; int t = 0;
+  EulerTour(const vector<vector<int>>& g, int root = 0)
+    : tin(g.size()), tout(g.size()), sub(g.size(), 1) {
+    dfs(g, root, -1);
+  }
+  void dfs(const vector<vector<int>>& g, int u, int p) {
+    tin[u] = t++;
+    for (int v : g[u]) if (v != p) dfs(g, v, u), sub[u] += sub[v];
+    tout[u] = t - 1;
+  }
+  bool isAnc(int a,int b){
+    return tin[a]<=tin[b] && tout[b]<=tout[a]; }
+};
+\end{lstlisting}
+
+\icpcsub{dinic}{Max Flow (Dinic)}{O($V^2$ E)}
+\begin{lstlisting}
+struct Dinic {
+  struct E { int to; ll cap; };
+  int n; vector<E> es; vector<vector<int>> g;
+  vector<int> lvl, ptr;
+  Dinic(int n) : n(n), g(n), lvl(n), ptr(n) {}
+  void add(int u, int v, ll cap) { // undirected: cap on rev too
+    g[u].push_back(es.size()); es.push_back({v, cap});
+    g[v].push_back(es.size()); es.push_back({u, 0});
+  }
+  bool bfs(int s, int t) {
+    fill(all(lvl), -1); lvl[s] = 0; queue<int> q; q.push(s);
+    while (!q.empty()) {
+      int u = q.front(); q.pop();
+      for (int id : g[u]) if (es[id].cap>0 && lvl[es[id].to]==-1)
+        lvl[es[id].to] = lvl[u] + 1, q.push(es[id].to);
+    }
+    return lvl[t] != -1;
+  }
+  ll dfs(int u, int t, ll f) {
+    if (u == t || !f) return f;
+    for (int& i = ptr[u]; i < (int)g[u].size(); i++) {
+      int id = g[u][i], v = es[id].to;
+      if (lvl[v] != lvl[u] + 1 || !es[id].cap) continue;
+      if (ll got = dfs(v, t, min(f, es[id].cap))) {
+        es[id].cap -= got; es[id^1].cap += got; return got;
+      }
+    }
+    return 0;
+  }
+  ll maxFlow(int s, int t) { // min-cut S-side: lvl[v] != -1
+    ll flow = 0;
+    while (bfs(s, t)) {
+      fill(all(ptr), 0);
+      while (ll f = dfs(s, t, INF)) flow += f;
+    }
+    return flow;
+  }
+};
+\end{lstlisting}
+
+\icpcsub{gfacts}{Graph Facts}{}
+\begin{multicols}{2}\raggedright
+\textbf{Flow/Cut:} Max flow = min cut. Unit net: $O(E\sqrt{V})$.\par
+\textbf{Bipartite (K\H{o}nig):} Max match = min vertex cover = $V -$ max indep. set.\par
+\textbf{Hall:} Match $L \iff \forall S\subseteq L,\,|N(S)|\ge|S|$.\par
+\textbf{DAG:} Min disjoint path cover = $V -$ max match (split $u\to u_L,u_R$).\par
+\columnbreak
+\textbf{Dilworth:} Min chain cover = max antichain.\par
+\textbf{Euler planar:} $V - E + F = 2$.\par
+\textbf{Matrix-Tree:} Spanning trees = cofactor of $L = D - A$.\par
+\textbf{Euler tour:} Undir: connected \& even deg. Dir: in=out.\par
+\end{multicols}

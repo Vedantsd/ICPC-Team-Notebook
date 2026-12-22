@@ -1,0 +1,203 @@
+% icpc.sty — Rules-compliant ICPC Team Reference Document style
+% Team: MinimumSpankingTree | College: MITAOE
+% Rules: A4, single-sided, <=25 pages, >=2.5cm margins, border within margins,
+%        Times New Roman 12pt, monospace 12pt for code, <=2 columns.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{icpc}[2026/12/22 ICPC Regional TRD Style]
+
+% --- Geometry: A4, single-sided, strictly >= 2.5cm margins on all sides ---
+% Border is drawn at 25.2mm from page edges (0.8pt thick -> outer edge >=25.05mm).
+% All text, header, and page numbers sit cleanly inside the border.
+\RequirePackage[
+  a4paper,
+  twoside=false,
+  left=27.0mm,
+  right=27.0mm,
+  top=32.4mm,
+  bottom=26.2mm,
+  headheight=14pt,
+  headsep=4.5pt,
+  footskip=5pt
+]{geometry}
+
+% --- Fonts: strict 12pt Times New Roman + 12pt monospace ---
+\RequirePackage{iftex}
+\ifTUTeX
+  \RequirePackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}%
+  }{%
+    \IfFileExists{C:/Windows/Fonts/times.ttf}{%
+      \setmainfont{times.ttf}[
+        Path=C:/Windows/Fonts/,
+        BoldFont=timesbd.ttf,
+        ItalicFont=timesi.ttf,
+        BoldItalicFont=timesbi.ttf
+      ]%
+    }{%
+      \IfFontExistsTF{TeX Gyre Termes}{%
+        \setmainfont{TeX Gyre Termes}%
+      }{%
+        \setmainfont{Liberation Serif}%
+      }%
+    }%
+  }
+  \IfFontExistsTF{Consolas}{%
+    \setmonofont{Consolas}%
+  }{%
+    \IfFileExists{C:/Windows/Fonts/consola.ttf}{%
+      \setmonofont{consola.ttf}[
+        Path=C:/Windows/Fonts/,
+        BoldFont=consolab.ttf,
+        ItalicFont=consolai.ttf,
+        BoldItalicFont=consolaz.ttf
+      ]%
+    }{%
+      \IfFontExistsTF{Inconsolata}{%
+        \setmonofont{Inconsolata}%
+      }{%
+        \setmonofont{Liberation Mono}%
+      }%
+    }%
+  }
+\else
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage{newtxtext}
+  \RequirePackage[scaled=1.0]{inconsolata}
+\fi
+
+% Enforce 12pt baseline tightly but readably (no ascender/descender clashes)
+\AtBeginDocument{\fontsize{12pt}{12.0pt}\selectfont}
+
+% --- Packages ---
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\RequirePackage{multicol}
+\RequirePackage{listings}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{array}
+\RequirePackage{tabularx}
+\RequirePackage{needspace}
+\RequirePackage{enumitem}
+\RequirePackage{hyperref}
+
+\hypersetup{
+  colorlinks=false,
+  pdfborder={0 0 0},
+  pdftitle={ICPC Team Reference Document - MinimumSpankingTree (MITAOE)},
+  pdfauthor={MinimumSpankingTree, MITAOE}
+}
+
+% --- Colors (grayscale/B&W-printer friendly) ---
+\definecolor{icpcRule}{gray}{0.10}
+\definecolor{icpcShade}{gray}{0.92}
+\definecolor{icpcComment}{gray}{0.38}
+
+% --- Page Border strictly within 2.5cm margins ---
+\newcommand{\icpcDrawBorder}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[color=icpcRule, line width=0.8pt]
+      ([xshift=25.2mm, yshift=-25.2mm]current page.north west)
+      rectangle
+      ([xshift=-25.2mm, yshift=25.2mm]current page.south east);
+  \end{tikzpicture}%
+}
+
+% --- Header on every page: College, Team Name, Page Number (all 12pt) ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[L]{%
+  \icpcDrawBorder
+  \fontsize{12pt}{12pt}\selectfont
+  \textbf{MITAOE} \textbar\ Team: \textbf{MinimumSpankingTree}%
+}
+\fancyhead[R]{%
+  \fontsize{12pt}{12pt}\selectfont
+  Page \thepage\ of \pageref*{LastPage}%
+}
+
+% --- Spacing & layout polish ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnsep}{6mm}
+\setlength{\columnseprule}{0.3pt}
+\setlength{\multicolsep}{1.5pt}
+\setlist{nosep, leftmargin=1.1em, topsep=0pt, partopsep=0pt}
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{3pt}
+
+% --- Section / Subsection commands (strictly 12pt!) ---
+\newcounter{icpcsec}
+\newcounter{icpcsub}[icpcsec]
+
+\newcommand{\icpcsec}[2]{% #1 = label suffix, #2 = Title
+  \par%
+  \ifnum\value{icpcsec}>0\vspace{12pt}\else\vspace{2pt}\fi%
+  \needspace{4\baselineskip}%
+  \refstepcounter{icpcsec}\label{sec:#1}%
+  \noindent\colorbox{icpcShade}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \fontsize{12pt}{12.0pt}\selectfont
+      \textbf{\theicpcsec.\ \MakeUppercase{#2}}%
+    }%
+  }\par\vspace{1.2pt}%
+}
+
+\newcommand{\icpcsub}[3]{% #1 = label suffix, #2 = Title, #3 = right note/complexity
+  \par\vspace{0.8pt}%
+  \needspace{2\baselineskip}%
+  \refstepcounter{icpcsub}\label{sub:#1}%
+  \noindent\textbf{\theicpcsec.\theicpcsub\ #2}%
+  \if\relax\detokenize{#3}\relax\else\hfill\textit{#3}\fi%
+  \par\vspace{0.1pt}\hrule height 0.35pt\vspace{0.3pt}%
+}
+
+% Compact 2-column entry for custom TOC (12pt, dot leaders)
+\newcommand{\tocsec}[2]{% #1 = label suffix, #2 = title
+  \noindent\textbf{#2}\dotfill\textbf{\pageref*{sec:#1}}\par
+}
+\newcommand{\tocsub}[2]{% #1 = label suffix, #2 = title
+  \noindent\hspace{0.7em}#2\dotfill\pageref*{sub:#1}\par
+}
+
+% --- Listings configuration for C++ (STRICT 12pt monospace!) ---
+\lstdefinestyle{icpccpp}{
+  language=C++,
+  basicstyle=\ttfamily\fontsize{12pt}{10.8pt}\selectfont,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{icpcComment},
+  stringstyle=\ttfamily,
+  showstringspaces=false,
+  columns=fixed,
+  basewidth=0.55em,
+  keepspaces=true,
+  tabsize=2,
+  aboveskip=0.2pt,
+  belowskip=0.4pt,
+  xleftmargin=0pt,
+  xrightmargin=0pt,
+  framexleftmargin=0pt,
+  framexrightmargin=0pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  postbreak={},
+  upquote=true,
+  literate={~}{{\textasciitilde}}1
+}
+\lstset{style=icpccpp}
+
+% Bash listing style (for stress.sh / compile commands)
+\lstdefinestyle{icpcsh}{
+  style=icpccpp,
+  language=bash
+}
+
+% Helper for tight inline code (12pt monospace)
+\newcommand{\code}[1]{\texttt{#1}}
+% Note: prevent ugly hyphenation in prose
+\sloppy

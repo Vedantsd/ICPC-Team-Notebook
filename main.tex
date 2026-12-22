@@ -1,0 +1,99 @@
+% main.tex — ICPC Regional Team Reference Document
+% Team: MinimumSpankingTree | College: MITAOE
+% Compile with: tectonic main.tex   OR   xelatex main.tex (twice)
+% Also compatible with pdflatex (falls back to newtxtext + inconsolata).
+\documentclass[12pt,a4paper,oneside]{article}
+\usepackage{icpc}
+
+\begin{document}
+
+% ===== COMPACT 2-COLUMN TABLE OF CONTENTS (auto page refs) =====
+\begin{multicols}{2}\raggedcolumns
+\fontsize{12pt}{11.6pt}\selectfont
+\tocsec{setup}{1. Setup \& Template}
+\tocsub{tmpl}{1.1 Template \& Macros}
+\tocsub{compile}{1.2 Compile, Debug, Stress}
+\tocsub{hash}{1.3 Anti-Hash \& \_\_int128}
+\tocsub{cplx}{1.4 Complexity Guide}
+\tocsub{stuck}{1.5 Checklist When Stuck}
+\tocsec{basics}{2. Basic Techniques}
+\tocsub{bsearch}{2.1 Binary \& Ternary Search}
+\tocsub{twoptr}{2.2 Two Pointers \& Window Max}
+\tocsub{wmed}{2.3 Sliding Window Median}
+\tocsub{pref}{2.4 2D Prefix \& Diff Array}
+\tocsub{kadane}{2.5 Compression \& Kadane}
+\tocsub{mstack}{2.6 Monotonic Stack \& Hist.}
+\tocsub{lis}{2.7 LIS in O(n log n)}
+\tocsub{bits}{2.8 Bit Tricks}
+\tocsec{math}{3. Math \& Number Theory}
+\tocsub{mod}{3.1 Modular Arith. \& extGcd}
+\tocsub{crt}{3.2 CRT (General)}
+\tocsub{mr}{3.3 Miller-Rabin \& Pollard's Rho}
+\tocsub{sieve}{3.4 Sieve \& Factorization}
+\tocsub{phi}{3.5 Euler Totient}
+\tocsub{ncr}{3.6 nCr, Pascal \& Lucas}
+\tocsub{mat}{3.7 Matrix Exponentiation}
+\tocsub{xor}{3.8 XOR Linear Basis}
+\tocsub{mfacts}{3.9 Math \& NT Facts}
+\tocsec{ds}{4. Data Structures}
+\tocsub{dsu}{4.1 DSU (Union-Find)}
+\tocsub{bit}{4.2 Fenwick Tree \& Inversions}
+\tocsub{seg}{4.3 Segment Tree}
+\tocsub{lazy}{4.4 Lazy Segment Tree}
+\tocsub{sparse}{4.5 Sparse Table}
+\tocsub{pbds}{4.6 Ordered Set \& gp\_hash}
+\tocsub{trie}{4.7 Trie (Lowercase)}
+\tocsub{mo}{4.8 Mo's Algorithm}
+\columnbreak
+\tocsec{graphs}{5. Graphs}
+\tocsub{bfs}{5.1 BFS \& Grid BFS}
+\tocsub{bfs01}{5.2 0-1 BFS}
+\tocsub{dijk}{5.3 Dijkstra}
+\tocsub{bf}{5.4 Bellman-Ford \& Floyd}
+\tocsub{topo}{5.5 Topological Sort}
+\tocsub{bip}{5.6 Bipartite Check}
+\tocsub{mst}{5.7 MST (Kruskal)}
+\tocsub{bridge}{5.8 Bridges \& Cut Points}
+\tocsub{scc}{5.9 SCC (Kosaraju)}
+\tocsub{twosat}{5.10 2-SAT}
+\tocsub{euler}{5.11 Eulerian Path}
+\tocsub{kuhn}{5.12 Bipartite Matching (Kuhn)}
+\tocsub{lca}{5.13 LCA (Binary Lifting)}
+\tocsub{tree}{5.14 Diameter \& Euler Tour}
+\tocsub{dinic}{5.15 Max Flow (Dinic)}
+\tocsub{gfacts}{5.16 Graph Facts}
+\tocsec{dp}{6. DP \& Game Theory}
+\tocsub{knap}{6.1 Knapsack \& Coin Change}
+\tocsub{lcs}{6.2 LCS \& Edit Distance}
+\tocsub{intdp}{6.3 Interval DP}
+\tocsub{tsp}{6.4 Bitmask (TSP) \& SOS DP}
+\tocsub{digit}{6.5 Digit DP}
+\tocsub{treedp}{6.6 Tree DP \& Rerooting}
+\tocsub{dpopts}{6.7 DP Opts \& Game Theory}
+\tocsec{str}{7. Strings}
+\tocsub{kmp}{7.1 KMP (Prefix Function)}
+\tocsub{zfunc}{7.2 Z-Function}
+\tocsub{shash}{7.3 Double Hashing (Rand Base)}
+\tocsub{mana}{7.4 Manacher's Algorithm}
+\tocsub{aho}{7.5 Aho-Corasick}
+\tocsec{geom}{8. Geometry}
+\tocsub{pts}{8.1 Points, Segs \& Lines}
+\tocsub{poly}{8.2 Area, Hull \& PIP}
+\tocsub{gforms}{8.3 Geometry Formulas}
+\tocsec{stl}{9. C++ STL Quick Reference}
+\tocsub{stlref}{9.1 STL, I/O \& Traps}
+\end{multicols}
+\vspace{1.5pt}\hrule height 0.6pt\vspace{1.5pt}
+
+% ===== SECTIONS =====
+\input{sections/01_setup}
+\input{sections/02_basics}
+\input{sections/03_math}
+\input{sections/04_ds}
+\input{sections/05_graphs}
+\input{sections/06_dp}
+\input{sections/07_strings}
+\input{sections/08_geometry}
+\input{sections/09_stl_ref}
+
+\end{document}

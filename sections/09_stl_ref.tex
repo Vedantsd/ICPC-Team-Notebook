@@ -1,0 +1,19 @@
+\icpcsec{stl}{C++ STL Quick Reference}
+
+\icpcsub{stlref}{Containers, Algorithms, I/O \& Common Traps}{}
+\begingroup\raggedright
+\textbf{Sort:} \code{sort(all(v),cmp)} strict \code{<}, never \code{<=}. \textbf{Unique:} \code{sort; v.erase(unique(all(v)),v.end());}\par
+\textbf{Bounds:} \code{lower\_bound} $\ge x$, \code{upper\_bound} $> x$ (count: \code{ub-lb}). \code{set/map}: \code{s.lower\_bound(x)}.\par
+\textbf{Multiset:} \code{ms.erase(ms.find(x))} drops 1; \code{ms.erase(x)} drops ALL.\par
+\textbf{Heap:} \code{priority\_queue<int>} max; \code{<int,vector<int>,greater<>>} min.\par
+\textbf{Sum/Perm:} \code{accumulate(all(v),0LL)}; \code{sort} + \code{do\{\}while(next\_permutation(all(v)));}\par
+\textbf{Bitset:} \code{count()}, \code{set/reset(i)}, \code{\_Find\_first()}, \code{\_Find\_next(i)}.\par
+\textbf{Pair key:} \code{map} ok; \code{unordered\_map} needs \code{CHash} or \code{1LL*a*N+b}.\par
+\textbf{I/O:} \code{while(cin>>x)\{\}}; \code{cin.ignore(); getline(cin,s);}; \code{stringstream ss(s);}\par
+\textbf{Strings:} \code{substr(p,len)}, \code{find(t)==npos}, \code{stoll}, \code{to\_string}, \code{back()}, \code{isdigit}.\par
+\textbf{Print:} \code{cout<<fixed<<setprecision(10)<<x;} or \code{printf("\%.10Lf",x);}\par
+\textbf{Safe math:} mid \code{a+(b-a)/2}; +ceil \code{(a+b-1)/b}; \code{1LL<<k} ($k\ge 31$).\par
+\textbf{Interactive:} Flush (\code{endl}/\code{flush}); check query cap; return fast on \code{-1}.\par
+\textbf{Limits:} \code{int}$\approx 2.1\text{e}9$; \code{ll}$\approx 9.2\text{e}18$; \code{1e9+7} ($g{=}5$); \code{998244353} ($119\!\cdot\!2^{23}\!+\!1,\,g{=}3$).\par
+\textbf{Memory:} $10^7$ \code{int}$\approx$40MB; $10^7$ \code{ll}$\approx$80MB; $10^8$ \code{bool/bitset}$\approx$12.5MB.\par
+\endgroup

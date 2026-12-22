@@ -1,0 +1,115 @@
+\icpcsec{str}{Strings}
+
+\icpcsub{kmp}{KMP (Prefix Function \& Search)}{O(n+m)}
+\begin{lstlisting}
+// Smallest period = n - pi[n-1] (periodic if n % period == 0)
+vector<int> prefixFunc(const string& s) {
+  int n = s.size(); vector<int> pi(n, 0);
+  for (int i = 1; i < n; i++) {
+    int j = pi[i - 1];
+    while (j > 0 && s[i] != s[j]) j = pi[j - 1];
+    if (s[i] == s[j]) j++;
+    pi[i] = j;
+  }
+  return pi;
+}
+vector<int> kmpSearch(const string& text, const string& pat) {
+  string s = pat + '#' + text; int m = pat.size();
+  vector<int> pi = prefixFunc(s), res;
+  for (int i = m + 1; i < (int)s.size(); i++)
+    if (pi[i] == m) res.push_back(i - 2 * m);
+  return res;
+}
+\end{lstlisting}
+
+\icpcsub{zfunc}{Z-Function}{O(n)}
+\begin{lstlisting}
+// z[i] = LCP(s, s[i..]). Search: Z of pat + '#' + text.
+vector<int> zFunc(const string& s) {
+  int n = s.size(); vector<int> z(n, 0);
+  for (int i = 1, l = 0, r = 0; i < n; i++) {
+    if (i < r) z[i] = min(r - i, z[i - l]);
+    while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++;
+    if (i + z[i] > r) l = i, r = i + z[i];
+  }
+  return z;
+}
+\end{lstlisting}
+
+\icpcsub{shash}{Double Polynomial Hash (Randomized Base)}{O(n) / O(1)}
+\begin{lstlisting}
+struct Hasher {
+  static constexpr ll M1 = 1e9 + 7, M2 = 998244353;
+  static ll B; // initialized once via rng()
+  vector<ll> h1, h2, p1, p2;
+  Hasher(const string& s) {
+    int n = s.size();
+    h1.assign(n+1,0); h2 = h1; p1.assign(n+1,1); p2 = p1;
+    for (int i = 0; i < n; i++) {
+      h1[i+1] = (h1[i]*B + s[i]) % M1;
+      h2[i+1] = (h2[i]*B + s[i]) % M2;
+      p1[i+1] = p1[i]*B % M1; p2[i+1] = p2[i]*B % M2;
+    }
+  }
+  pll get(int l, int r) { // inclusive
+    ll a = (h1[r+1] - h1[l]*p1[r-l+1]) % M1;
+    ll b = (h2[r+1] - h2[l]*p2[r-l+1]) % M2;
+    return {a < 0 ? a + M1 : a, b < 0 ? b + M2 : b};
+  }
+};
+ll Hasher::B = rnd(257, 1e6);
+\end{lstlisting}
+
+\icpcsub{mana}{Manacher's Algorithm (All Palindromes)}{O(n)}
+\begin{lstlisting}
+// d1[i] = max odd radius (len = 2*d1[i]-1, center i)
+// d2[i] = max even radius (len = 2*d2[i], center i-1|i)
+pair<vector<int>, vector<int>> manacher(const string& s) {
+  int n = s.size(); vector<int> d1(n), d2(n);
+  for (int i = 0, l = 0, r = -1; i < n; i++) {
+    int k = i > r ? 1 : min(d1[l+r-i], r-i+1);
+    while (i-k >= 0 && i+k < n && s[i-k] == s[i+k]) k++;
+    d1[i] = k--; if (i+k > r) l = i-k, r = i+k;
+  }
+  for (int i = 0, l = 0, r = -1; i < n; i++) {
+    int k = i > r ? 0 : min(d2[l+r-i+1], r-i+1);
+    while (i-k-1 >= 0 && i+k < n && s[i-k-1] == s[i+k]) k++;
+    d2[i] = k--; if (i+k > r) l = i-k-1, r = i+k;
+  }
+  return {d1, d2};
+}
+\end{lstlisting}
+
+\icpcsub{aho}{Aho-Corasick Automaton (Multi-Pattern Match)}{O($\sum|$p$|+|$t$|$)}
+\begin{lstlisting}
+struct Aho {
+  struct Node {
+    int nx[26] = {}, link = 0, out = 0;
+  };
+  vector<Node> t{Node()};
+  void add(const string& s) {
+    int u = 0;
+    for (char ch : s) {
+      int c = ch - 'a';
+      if (!t[u].nx[c]) t[u].nx[c] = t.size(), t.emplace_back();
+      u = t[u].nx[c];
+    }
+    t[u].out++;
+  }
+  void build() {
+    queue<int> q;
+    for (int c=0; c<26; c++) if (t[0].nx[c]) q.push(t[0].nx[c]);
+    while (!q.empty()) {
+      int u = q.front(); q.pop();
+      for (int c = 0; c < 26; c++) {
+        int v = t[u].nx[c];
+        if (v) {
+          t[v].link = t[t[u].link].nx[c];
+          t[v].out += t[t[v].link].out;
+          q.push(v);
+        } else t[u].nx[c] = t[t[u].link].nx[c];
+      }
+    }
+  } // match text: u=t[u].nx[c-'a']; ans+=t[u].out;
+};
+\end{lstlisting}

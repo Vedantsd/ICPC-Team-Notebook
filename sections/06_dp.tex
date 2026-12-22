@@ -1,0 +1,138 @@
+\icpcsec{dp}{Dynamic Programming and Game Theory}
+
+\icpcsub{knap}{Knapsack, Coin Change \& Bitset Subset Sum}{}
+\begin{lstlisting}
+// 0/1 knapsack: loop w backwards (forwards = unbounded)
+ll knapsack01(const vector<int>& wt,
+              const vector<ll>& val, int W) {
+  vector<ll> dp(W + 1, 0);
+  for (size_t i = 0; i < wt.size(); i++)
+    for (int w = W; w >= wt[i]; w--)
+      dp[w] = max(dp[w], dp[w - wt[i]] + val[i]);
+  return dp[W];
+}
+// Unordered ways (swap loops for ordered ways)
+ll coinWays(const vector<int>& coins, int S) {
+  vector<ll> dp(S + 1, 0); dp[0] = 1;
+  for (int c : coins) for (int s = c; s <= S; s++)
+    dp[s] = (dp[s] + dp[s - c]) % MOD;
+  return dp[S];
+}
+int minCoins(const vector<int>& coins, int S) {
+  vector<int> dp(S + 1, INT_MAX); dp[0] = 0;
+  for (int s = 1; s <= S; s++) for (int c : coins)
+    if (c<=s && dp[s-c]!=INT_MAX) dp[s]=min(dp[s], dp[s-c]+1);
+  return dp[S] == INT_MAX ? -1 : dp[S];
+}
+// Subset sum bitset O(n*S/64): b[0]=1; for(int x:a) b |= b<<x;
+\end{lstlisting}
+
+\icpcsub{lcs}{LCS (Reconstruct) \& Edit Distance}{O(nm)}
+\begin{lstlisting}
+string lcs(const string& a, const string& b) {
+  int n = a.size(), m = b.size();
+  vector<vector<int>> dp(n + 1, vector<int>(m + 1, 0));
+  for (int i = 1; i <= n; i++) for (int j = 1; j <= m; j++)
+    dp[i][j] = a[i-1]==b[j-1] ? dp[i-1][j-1]+1
+                              : max(dp[i-1][j], dp[i][j-1]);
+  string r; int i = n, j = m;
+  while (i && j) {
+    if (a[i-1]==b[j-1]) r += a[i-1], i--, j--;
+    else if (dp[i-1][j] >= dp[i][j-1]) i--; else j--;
+  }
+  reverse(all(r)); return r;
+}
+int editDist(const string& a, const string& b) {
+  int n = a.size(), m = b.size();
+  vector<vector<int>> dp(n + 1, vector<int>(m + 1));
+  for (int i = 0; i <= n; i++) dp[i][0] = i;
+  for (int j = 0; j <= m; j++) dp[0][j] = j;
+  for (int i = 1; i <= n; i++) for (int j = 1; j <= m; j++)
+    dp[i][j] = min({dp[i-1][j]+1, dp[i][j-1]+1,
+                    dp[i-1][j-1] + (a[i-1] != b[j-1])});
+  return dp[n][m];
+}
+\end{lstlisting}
+
+\icpcsub{intdp}{Interval DP (Matrix Chain)}{O($n^3$)}
+\begin{lstlisting}
+ll matChain(const vector<ll>& d) { // mat i is d[i] x d[i+1]
+  int n = d.size()-1; vector<vector<ll>> dp(n, vector<ll>(n, 0));
+  for (int len = 2; len <= n; len++)
+    for (int i = 0; i + len - 1 < n; i++) {
+      int j = i + len - 1; dp[i][j] = INF;
+      for (int k = i; k < j; k++)
+        dp[i][j] = min(dp[i][j],
+                       dp[i][k]+dp[k+1][j]+d[i]*d[k+1]*d[j+1]);
+    }
+  return dp[0][n - 1];
+}
+\end{lstlisting}
+
+\icpcsub{tsp}{Bitmask DP (TSP) \& SOS DP}{O($2^n n^2$) / O($B 2^B$)}
+\begin{lstlisting}
+ll tsp(const vector<vector<ll>>& c) { // start=end=0, n<=18
+  int n = c.size(), FULL = 1 << n; if (n == 1) return 0;
+  vector<vector<ll>> dp(FULL, vector<ll>(n, INF)); dp[1][0] = 0;
+  for (int m = 1; m < FULL; m++) for (int u = 0; u < n; u++) {
+    if (!((m >> u) & 1) || dp[m][u] == INF) continue;
+    for (int v = 0; v < n; v++) if (!((m >> v) & 1))
+      dp[m|(1<<v)][v] = min(dp[m|(1<<v)][v], dp[m][u] + c[u][v]);
+  }
+  ll ans = INF;
+  for (int u=1; u<n; u++) ans = min(ans, dp[FULL-1][u]+c[u][0]);
+  return ans;
+}
+// SOS DP: f[mask] = sum of a[sub] over all submasks of mask
+void sosDP(vector<ll>& f, int B) {
+  for (int i = 0; i < B; i++) for (int m = 0; m < (1 << B); m++)
+    if ((m >> i) & 1) f[m] += f[m ^ (1 << i)];
+} // supersets: flip condition to !((m>>i)&1) with m^(1<<i)
+\end{lstlisting}
+
+\icpcsub{digit}{Digit DP (Count x in [0,N], digitSum \% K == 0)}{}
+\begin{lstlisting}
+struct DigitDP { // Range [A,B] = count(B) - count(A-1)
+  string s; int K; vector<vector<ll>> memo;
+  DigitDP(int K) : K(K) {}
+  ll go(int pos, int sum, bool tight) {
+    if (pos == (int)s.size()) return sum == 0;
+    if (!tight && memo[pos][sum] != -1) return memo[pos][sum];
+    int lim = tight ? s[pos] - '0' : 9; ll res = 0;
+    for (int d = 0; d <= lim; d++)
+      res += go(pos+1, (sum+d)%K, tight && d==lim);
+    return tight ? res : memo[pos][sum] = res;
+  }
+  ll count(ll N) {
+    if (N < 0) return 0; s = to_string(N);
+    memo.assign(s.size(), vector<ll>(K, -1));
+    return go(0, 0, true);
+  }
+};
+\end{lstlisting}
+
+\icpcsub{treedp}{Tree DP (Max Weight Indep. Set) \& Rerooting}{O(n)}
+\begin{lstlisting}
+void treeDP(int u, int p, const vector<vector<int>>& g,
+            const vector<ll>& w, vector<array<ll,2>>& dp) {
+  dp[u] = {0, w[u]};
+  for (int v : g[u]) if (v != p) {
+    treeDP(v, u, g, w, dp);
+    dp[u][0] += max(dp[v][0], dp[v][1]);
+    dp[u][1] += dp[v][0];
+  }
+} // Reroot sum-of-dist: ans[v]=ans[u]+(n-2*sub[v])
+\end{lstlisting}
+
+\icpcsub{dpopts}{DP Optimizations \& Game Theory Cheat Sheet}{}
+\begin{multicols}{2}\raggedright
+\textbf{DnC Opt:} $opt(i,j)\le opt(i,j+1) \Rightarrow O(kn\log n)$.\par
+\textbf{Knuth Opt:} $opt(i,j-1)\le opt(i,j)\le opt(i+1,j) \Rightarrow O(n^2)$.\par
+\textbf{Aliens/WQS:} Penalty $\lambda$ per step for convex $f(k)$; BS on $\lambda$.\par
+\textbf{CHT:} $dp[i]=\min(m_j x_i + b_j)$; hull of lines.\par
+\columnbreak
+\textbf{Nim:} First wins iff $\bigoplus a_i \ne 0$.\par
+\textbf{Mis\`ere Nim:} All $a_i\le 1 \Rightarrow$ win iff even \#1s; else Nim.\par
+\textbf{Sprague-Grundy:} $G(u)=\text{mex}\{G(v)\}$. Sum: $\bigoplus G_i$.\par
+\textbf{Wythoff:} Cold $(x,y)$: $x=\lfloor k\phi\rfloor,\,y=x+k$.\par
+\end{multicols}

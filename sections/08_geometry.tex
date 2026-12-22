@@ -1,0 +1,94 @@
+\icpcsec{geom}{Geometry}
+
+\icpcsub{pts}{Points, Segments \& Lines}{Exact ll / ld}
+\begin{lstlisting}
+using C = ll; // long double for reals (eps=1e-9); i128 if |x|>1e9
+struct Pt {
+  C x, y;
+  Pt operator+(const Pt& o) const { return {x+o.x, y+o.y}; }
+  Pt operator-(const Pt& o) const { return {x-o.x, y-o.y}; }
+  Pt operator*(C k) const { return {x*k, y*k}; }
+  bool operator<(const Pt& o) const {
+    return x < o.x || (x == o.x && y < o.y);
+  }
+  bool operator==(const Pt& o) const { return x==o.x && y==o.y; }
+};
+C cross(Pt a, Pt b) { return a.x*b.y - a.y*b.x; }
+C dot(Pt a, Pt b) { return a.x*b.x + a.y*b.y; }
+C orient(Pt a, Pt b, Pt c) { return cross(b - a, c - a); }
+bool onSeg(Pt a, Pt b, Pt p) {
+  return orient(a,b,p)==0
+      && min(a.x,b.x)<=p.x && p.x<=max(a.x,b.x)
+      && min(a.y,b.y)<=p.y && p.y<=max(a.y,b.y);
+}
+bool segInter(Pt a, Pt b, Pt c, Pt d) {
+  C o1=orient(a,b,c), o2=orient(a,b,d),
+    o3=orient(c,d,a), o4=orient(c,d,b);
+  if (((o1>0 && o2<0) || (o1<0 && o2>0)) &&
+      ((o3>0 && o4<0) || (o3<0 && o4>0))) return true;
+  return onSeg(a,b,c)||onSeg(a,b,d)||onSeg(c,d,a)||onSeg(c,d,b);
+}
+using ld = long double;
+struct Ptd { ld x, y; };
+// Line ab inter line cd (false if parallel)
+bool lineInter(Ptd a, Ptd b, Ptd c, Ptd d, Ptd& res) {
+  ld cr = (b.x-a.x)*(d.y-c.y) - (b.y-a.y)*(d.x-c.x);
+  if (fabsl(cr) < 1e-12) return false;
+  ld t = ((c.x-a.x)*(d.y-c.y) - (c.y-a.y)*(d.x-c.x)) / cr;
+  res = {a.x + t*(b.x-a.x), a.y + t*(b.y-a.y)}; return true;
+}
+ld distToSeg(Ptd a, Ptd b, Ptd p) {
+  ld dx = b.x-a.x, dy = b.y-a.y, l2 = dx*dx + dy*dy;
+  ld t = l2 < 1e-18 ? 0 : ((p.x-a.x)*dx + (p.y-a.y)*dy) / l2;
+  t = max(0.0L, min(1.0L, t));
+  return hypotl(p.x - (a.x+t*dx), p.y - (a.y+t*dy));
+}
+\end{lstlisting}
+
+\icpcsub{poly}{Polygon Area, Convex Hull \& Point-in-Polygon}{O(n log n)}
+\begin{lstlisting}
+C area2(const vector<Pt>& poly) { // + if CCW; area = |area2|/2.0
+  C s = 0; int n = poly.size();
+  for (int i = 0; i < n; i++) s += cross(poly[i], poly[(i+1)%n]);
+  return s;
+}
+vector<Pt> convexHull(vector<Pt> p) { // CCW, no collinear
+  sort(all(p)); p.erase(unique(all(p)), p.end());
+  int n = p.size(); if (n < 3) return p;
+  vector<Pt> h(2 * n); int k = 0;
+  for (int i = 0; i < n; i++) {
+    while (k >= 2 && orient(h[k-2], h[k-1], p[i]) <= 0) k--;
+    h[k++] = p[i];
+  }
+  for (int i = n-2, lo = k+1; i >= 0; i--) {
+    while (k >= lo && orient(h[k-2], h[k-1], p[i]) <= 0) k--;
+    h[k++] = p[i];
+  }
+  h.resize(k - 1); return h;
+}
+int pip(const vector<Pt>& poly, Pt p) { // 1=in, 0=bd, -1=out
+  int n = poly.size(); bool in = false;
+  for (int i = 0; i < n; i++) {
+    Pt a = poly[i], b = poly[(i+1)%n];
+    if (onSeg(a, b, p)) return 0;
+    if ((a.y > p.y) != (b.y > p.y)) {
+      C o = orient(a, b, p);
+      if ((b.y > a.y) ? (o > 0) : (o < 0)) in = !in;
+    }
+  }
+  return in ? 1 : -1;
+}
+\end{lstlisting}
+
+\icpcsub{gforms}{Geometry Formulas}{}
+\begin{multicols}{2}\raggedright
+\textbf{Pick:} $A = I + B/2 - 1$ (lattice pts).\par
+\textbf{Heron:} $A=\sqrt{s(s-a)(s-b)(s-c)}$.\par
+\textbf{Radii:} $R=\frac{abc}{4A}$, $r=\frac{A}{s}$.\par
+\textbf{Rotate:} $(x\cos\theta\!-\!y\sin\theta,\, x\sin\theta\!+\!y\cos\theta)$.\par
+\columnbreak
+\textbf{L1$\leftrightarrow$L$\infty$:} $(x,y)\mapsto(x+y,x-y)$.\par
+\textbf{Constants:} $\pi = \text{acos}(-1.0\text{L})$.\par
+\textbf{Angle:} $\text{atan2}(y, x) \in (-\pi,\pi]$.\par
+\textbf{Lattice on seg:} $\gcd(|dx|, |dy|) + 1$.\par
+\end{multicols}

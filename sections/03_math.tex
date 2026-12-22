@@ -1,0 +1,218 @@
+\icpcsec{math}{Math and Number Theory}
+
+\icpcsub{mod}{Modular Arithmetic \& Extended Euclid}{O(log e)}
+\begin{lstlisting}
+ll power(ll b, ll e, ll m = MOD) {
+  ll r = 1; b = (b % m + m) % m;
+  for (; e > 0; e >>= 1) {
+    if (e & 1) r = (i128)r * b % m;
+    b = (i128)b * b % m;
+  }
+  return r;
+}
+ll modInv(ll a, ll m = MOD) { return power(a, m - 2, m); }
+ll extGcd(ll a, ll b, ll& x, ll& y) {
+  if (!b) { x = 1; y = 0; return a; }
+  ll x1, y1, g = extGcd(b, a % b, x1, y1);
+  x = y1; y = x1 - (a / b) * y1; return g;
+}
+ll modInvAny(ll a, ll m) { // -1 if gcd(a,m) != 1
+  ll x, y; if (extGcd(a, m, x, y) != 1) return -1;
+  return (x % m + m) % m;
+} // safe lcm: a / gcd(a, b) * b  (C++17 <numeric>)
+\end{lstlisting}
+
+\icpcsub{crt}{Chinese Remainder Theorem (General)}{O(log m)}
+\begin{lstlisting}
+// Solve x = a1 (mod m1), x = a2 (mod m2). Returns {x, lcm}
+// or {-1, -1} if no solution. Handles non-coprime moduli.
+pll crt(ll a1, ll m1, ll a2, ll m2) {
+  ll x, y, g = extGcd(m1, m2, x, y);
+  if ((a2 - a1) % g != 0) return {-1, -1};
+  ll lcm = m1 / g * m2;
+  ll k = (i128)((a2 - a1) / g % (m2 / g)) * x % (m2 / g);
+  ll r = (a1 + (i128)m1 * k) % lcm;
+  return {(r + lcm) % lcm, lcm};
+}
+\end{lstlisting}
+
+\icpcsub{mr}{Miller-Rabin \& Pollard's Rho (64-bit)}{O($n^{1/4}$)}
+\begin{lstlisting}
+bool isPrime(ll n) {
+  if (n < 2) return false;
+  for (ll p : {2,3,5,7,11,13,17,19,23,29,31,37}) {
+    if (n == p) return true;
+    if (n % p == 0) return false;
+  }
+  ll d = n - 1; int s = __builtin_ctzll(d); d >>= s;
+  for (ll a : {2,325,9375,28178,450775,9780504,1795265022}) {
+    if (a % n == 0) continue;
+    ll x = power(a, d, n);
+    if (x == 1 || x == n - 1) continue;
+    bool ok = false;
+    for (int r = 1; r < s; r++) {
+      x = (i128)x * x % n;
+      if (x == n - 1) { ok = true; break; }
+    }
+    if (!ok) return false;
+  }
+  return true;
+}
+ll pollard(ll n) {
+  if (n % 2 == 0) return 2;
+  if (isPrime(n)) return n;
+  while (true) {
+    ll c = rnd(1, n - 1), x = rnd(0, n - 1), y = x, d = 1;
+    auto f = [&](ll v) { return ((i128)v * v + c) % n; };
+    while (d == 1) {
+      x = f(x); y = f(f(y));
+      d = gcd(x > y ? x - y : y - x, n);
+    }
+    if (d != n) return d;
+  }
+}
+void factor64(ll n, vector<ll>& res) { // prime factors
+  if (n <= 1) return;
+  if (isPrime(n)) { res.push_back(n); return; }
+  ll d = pollard(n); factor64(d, res); factor64(n / d, res);
+}
+\end{lstlisting}
+
+\icpcsub{sieve}{Linear Sieve, Factorization \& Divisors}{O(N) / O($\sqrt{x}$)}
+\begin{lstlisting}
+struct Sieve {
+  vector<int> spf, primes;
+  Sieve(int N) : spf(N + 1, 0) {
+    for (int i = 2; i <= N; i++) {
+      if (!spf[i]) spf[i] = i, primes.push_back(i);
+      for (int p : primes) {
+        if (p > spf[i] || 1LL * i * p > N) break;
+        spf[i * p] = p;
+      }
+    }
+  }
+  vector<pii> factor(int x) { // x <= N, O(log x)
+    vector<pii> f;
+    while (x > 1) {
+      int p = spf[x], c = 0;
+      while (x % p == 0) x /= p, c++;
+      f.push_back({p, c});
+    }
+    return f;
+  }
+};
+vector<pair<ll,int>> factorize(ll x) { // x <= ~1e14
+  vector<pair<ll,int>> f;
+  for (ll p = 2; p * p <= x; p++) if (x % p == 0) {
+    int c = 0; while (x % p == 0) x /= p, c++;
+    f.push_back({p, c});
+  }
+  if (x > 1) f.push_back({x, 1});
+  return f;
+}
+vector<ll> divisors(ll x) {
+  vector<ll> d;
+  for (ll i = 1; i * i <= x; i++) if (x % i == 0) {
+    d.push_back(i); if (i != x / i) d.push_back(x / i);
+  }
+  sort(all(d)); return d;
+}
+\end{lstlisting}
+
+\icpcsub{phi}{Euler Totient}{O($\sqrt{n}$) / O(N log log N)}
+\begin{lstlisting}
+ll phi(ll n) {
+  ll r = n;
+  for (ll p = 2; p * p <= n; p++) if (n % p == 0) {
+    while (n % p == 0) n /= p;
+    r -= r / p;
+  }
+  return n > 1 ? r - r / n : r;
+}
+vector<int> phiUpTo(int N) {
+  vector<int> ph(N + 1); iota(all(ph), 0);
+  for (int i = 2; i <= N; i++) if (ph[i] == i)
+    for (int j = i; j <= N; j += i) ph[j] -= ph[j] / i;
+  return ph;
+}
+\end{lstlisting}
+
+\icpcsub{ncr}{Combinations nCr, Pascal \& Lucas}{O(N) / O(1)}
+\begin{lstlisting}
+struct Combo { // MOD must be prime
+  vector<ll> f, inv;
+  Combo(int N) : f(N + 1), inv(N + 1) {
+    f[0] = 1;
+    for (int i = 1; i <= N; i++) f[i] = f[i-1] * i % MOD;
+    inv[N] = power(f[N], MOD - 2);
+    for (int i = N; i > 0; i--) inv[i-1] = inv[i] * i % MOD;
+  }
+  ll C(int n, int r) {
+    return (r<0||r>n) ? 0 : f[n]*inv[r]%MOD*inv[n-r]%MOD;
+  }
+};
+// Lucas: C(n,r) mod small prime p (needs Combo mod p)
+ll lucas(ll n, ll r, ll p, Combo& cb) {
+  ll res = 1;
+  while (n || r) {
+    res = res * cb.C(n % p, r % p) % p;
+    n /= p; r /= p;
+  }
+  return res;
+} // Non-prime mod / small n: Pascal C[i][j]=C[i-1][j-1]+C[i-1][j]
+\end{lstlisting}
+
+\icpcsub{mat}{Matrix Exponentiation}{O($n^3$ log e)}
+\begin{lstlisting}
+using Mat = vector<vector<ll>>;
+Mat mul(const Mat& A, const Mat& B) {
+  int n = A.size(), k = B.size(), m = B[0].size();
+  Mat C(n, vector<ll>(m, 0));
+  for (int i = 0; i < n; i++) for (int t = 0; t < k; t++)
+    if (A[i][t]) for (int j = 0; j < m; j++)
+      C[i][j] = (C[i][j] + A[i][t] * B[t][j]) % MOD;
+  return C;
+}
+Mat matPow(Mat A, ll e) {
+  int n = A.size(); Mat R(n, vector<ll>(n, 0));
+  for (int i = 0; i < n; i++) R[i][i] = 1;
+  for (; e > 0; e >>= 1) {
+    if (e & 1) R = mul(R, A);
+    A = mul(A, A);
+  }
+  return R;
+} // Fib: M={{1,1},{1,0}}; F(n)=matPow(M,n)[0][1]
+\end{lstlisting}
+
+\icpcsub{xor}{XOR Linear Basis (Max / Rank / Count)}{O(B)}
+\begin{lstlisting}
+struct XorBasis {
+  static constexpr int B = 60;
+  ll b[B] = {}; int sz = 0;
+  void add(ll x) {
+    for (int i = B - 1; i >= 0; i--) if ((x >> i) & 1) {
+      if (!b[i]) { b[i] = x; sz++; return; }
+      x ^= b[i];
+    }
+  }
+  ll maxXor(ll x = 0) {
+    for (int i = B - 1; i >= 0; i--) x = max(x, x ^ b[i]);
+    return x;
+  } // distinct xors = 2^sz; can form x iff reduces to 0
+};
+\end{lstlisting}
+
+\icpcsub{mfacts}{Math \& Number Theory Facts}{}
+\begin{multicols}{2}\raggedright
+\textbf{Sums:} $\sum i = \frac{n(n+1)}{2}$; $\sum i^2 = \frac{n(n+1)(2n+1)}{6}$; $\sum_{i=0}^n r^i = \frac{r^{n+1}-1}{r-1}$.\par
+\textbf{Fermat/Euler:} $a^{p-1}\equiv 1\,(p)$; $a^{\varphi(m)}\equiv 1\,(m)$ if $\gcd(a,m)=1$.\par
+\textbf{Divisors:} $d(n)=\prod(e_i+1)$; $\sigma(n)=\prod\frac{p_i^{e_i+1}-1}{p_i-1}$; max $d$: 1344 ($\le 10^9$), 103680 ($\le 10^{18}$).\par
+\textbf{Legendre:} $v_p(n!)=\sum_{k\ge 1}\lfloor n/p^k\rfloor$.\par
+\columnbreak
+\textbf{Harmonic:} $\sum_{i=1}^n \lfloor n/i\rfloor$ has $\le 2\sqrt{n}$ values.\par
+\textbf{Catalan:} $C_n=\frac{\binom{2n}{n}}{n+1}$: 1,1,2,5,14,42,132.\par
+\textbf{Stars \& bars:} $\binom{n+k-1}{k-1}$. \textbf{Cayley:} $n^{n-2}$ trees.\par
+\textbf{Derange:} $D_n=(n-1)(D_{n-1}+D_{n-2})$, $D_0=1$.\par
+\textbf{Fib:} $\gcd(F_n,F_m)=F_{\gcd(n,m)}$.\par
+\textbf{Primes:} \code{1e9+7}, \code{998244353}, \code{1e9+9}.\par
+\end{multicols}

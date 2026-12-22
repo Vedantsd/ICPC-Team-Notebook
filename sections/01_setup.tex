@@ -1,0 +1,73 @@
+\icpcsec{setup}{Setup and Template}
+
+\icpcsub{tmpl}{Template \& Macros}{C++17}
+\begin{lstlisting}
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+using i128 = __int128_t;
+using pii = pair<int, int>;
+using pll = pair<ll, ll>;
+#define all(x) (x).begin(), (x).end()
+const ll MOD = 1e9 + 7, INF = 1e18;
+void solve() { int n; cin >> n; }
+int main() {
+  ios::sync_with_stdio(false);
+  cin.tie(nullptr);
+  int t = 1; cin >> t; // omit if single case
+  while (t--) solve();
+}
+\end{lstlisting}
+All snippets assume \code{ll}, \code{MOD}, \code{INF}, \code{all()}.
+
+\icpcsub{compile}{Compile, Debug, Stress Test}{}
+\begin{lstlisting}[style=icpcsh]
+g++ -std=c++17 -O2 -Wall -o a a.cpp && ./a < in.txt
+# Debug: -g -Wall -Wshadow -fsanitize=address,undefined
+for i in $(seq 1 1000); do
+  ./gen $i > in; ./sol < in > o1; ./brute < in > o2
+  diff -q o1 o2 || { echo "WA $i"; cat in; break; }
+done
+\end{lstlisting}
+
+\icpcsub{hash}{RNG, Anti-Hash \& \_\_int128 I/O}{}
+\begin{lstlisting}
+mt19937_64 rng(chrono::steady_clock::now()
+  .time_since_epoch().count());
+ll rnd(ll l, ll r) {
+  return uniform_int_distribution<ll>(l, r)(rng); }
+struct CHash { // unordered_map<ll,int,CHash>
+  static uint64_t splitmix64(uint64_t x) {
+    x += 0x9e3779b97f4a7c15;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
+    return x ^ (x >> 31); }
+  size_t operator()(uint64_t x) const {
+    static const uint64_t F = rng();
+    return splitmix64(x + F); }
+};
+void print128(i128 x) {
+  if (x < 0) { cout << '-'; x = -x; }
+  if (x > 9) print128(x / 10);
+  cout << (char)('0' + x % 10); }
+\end{lstlisting}
+
+\icpcsub{cplx}{Complexity Guide}{$\sim$1--3$\times 10^8$ ops/s}
+\begin{multicols}{2}\raggedright
+\textbf{n $\le$ 10:} $O(n!),\,O(n^6)$\par
+\textbf{n $\le$ 20:} $O(2^n n)$\par
+\textbf{n $\le$ 500:} $O(n^3)$\par
+\textbf{n $\le$ 5000:} $O(n^2)$\par
+\columnbreak
+\textbf{n $\le$ 1e5:} $O(n\sqrt{n}),\,O(n\log^2 n)$\par
+\textbf{n $\le$ 1e6:} $O(n\log n)$\par
+\textbf{n $\le$ 1e8:} $O(n)$\par
+\textbf{n $>$ 1e9:} $O(\log n)$ or $O(1)$\par
+\end{multicols}
+
+\icpcsub{stuck}{Checklist When Stuck}{}
+\begin{multicols}{2}\raggedright
+\textbf{WA:} Overflow (\code{1LL*a*b}, \code{i128}); neg mod \code{((x\%m)+m)\%m}; reset globals per test; \code{n=0,1}, all equal; off-by-one in loops/BS; YES/Yes case; \code{long double}, \code{eps=1e-9}.\par
+\columnbreak
+\textbf{TLE:} \code{'\textbackslash n'} not \code{endl}; fast IO; pass by ref; array over map; no huge \code{memset} per test; hidden $O(n^2)$ concat. \textbf{RE:} OOB, empty \code{.top()/.front()}, div/0, deep recursion (iterative DFS).\par
+\end{multicols}

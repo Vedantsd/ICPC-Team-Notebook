@@ -1,0 +1,165 @@
+\icpcsec{basics}{Basic Techniques}
+
+\icpcsub{bsearch}{Binary \& Ternary Search}{O(log R)}
+\begin{lstlisting}
+// First x in [lo,hi] with ok(x)==true (F..F T..T); hi+1 if none
+ll firstTrue(ll lo, ll hi, function<bool(ll)> ok) {
+  hi++;
+  while (lo < hi) {
+    ll mid = lo + (hi - lo) / 2;
+    if (ok(mid)) hi = mid; else lo = mid + 1;
+  }
+  return lo;
+} // Reals: 100 iters mid=(lo+hi)/2
+// Max of unimodal f on integers [lo, hi]
+ll argmaxUni(ll lo, ll hi, function<ll(ll)> f) {
+  while (lo < hi) {
+    ll m = lo + (hi - lo) / 2;
+    if (f(m) < f(m + 1)) lo = m + 1; else hi = m;
+  }
+  return lo;
+} // Reals: 200 iters m1=lo+(hi-lo)/3, m2=hi-(hi-lo)/3
+\end{lstlisting}
+
+\icpcsub{twoptr}{Two Pointers \& Sliding Window Max}{O(n)}
+\begin{lstlisting}
+// Longest subarray with sum <= S (all a[i] >= 0)
+int longestSumLE(const vector<ll>& a, ll S) {
+  int best = 0; ll sum = 0;
+  for (int l = 0, r = 0; r < (int)a.size(); r++) {
+    sum += a[r];
+    while (sum > S) sum -= a[l++];
+    best = max(best, r - l + 1);
+  }
+  return best;
+}
+// res[i] = max(a[i..i+k-1]). For min, change <= to >=.
+vector<ll> slidingMax(const vector<ll>& a, int k) {
+  deque<int> dq; vector<ll> res;
+  for (int i = 0; i < (int)a.size(); i++) {
+    while (!dq.empty() && a[dq.back()] <= a[i]) dq.pop_back();
+    dq.push_back(i);
+    if (dq.front() <= i - k) dq.pop_front();
+    if (i >= k - 1) res.push_back(a[dq.front()]);
+  }
+  return res;
+}
+\end{lstlisting}
+
+\icpcsub{wmed}{Sliding Window Median}{O(n log k)}
+\begin{lstlisting}
+struct WinMed {
+  multiset<ll> lo, hi; // |lo| == |hi| or |hi|+1
+  void bal() {
+    while (lo.size() > hi.size() + 1)
+      hi.insert(*lo.rbegin()), lo.erase(prev(lo.end()));
+    while (hi.size() > lo.size())
+      lo.insert(*hi.begin()), hi.erase(hi.begin());
+  }
+  void add(ll x) {
+    (lo.empty() || x <= *lo.rbegin() ? lo : hi).insert(x);
+    bal();
+  }
+  void rem(ll x) {
+    auto it = lo.find(x);
+    if (it != lo.end()) lo.erase(it);
+    else hi.erase(hi.find(x));
+    bal();
+  }
+  ll med() { return *lo.rbegin(); } // lower median
+};
+\end{lstlisting}
+
+\icpcsub{pref}{2D Prefix Sums \& Difference Array}{O(1) / O(n+q)}
+\begin{lstlisting}
+struct Prefix2D {
+  vector<vector<ll>> P;
+  Prefix2D(const vector<vector<ll>>& a) {
+    int n = a.size(), m = a[0].size();
+    P.assign(n + 1, vector<ll>(m + 1, 0));
+    for (int i = 0; i < n; i++) for (int j = 0; j < m; j++)
+      P[i+1][j+1] = a[i][j] + P[i][j+1] + P[i+1][j] - P[i][j];
+  }
+  ll query(int r1, int c1, int r2, int c2) { // inclusive
+    return P[r2+1][c2+1]-P[r1][c2+1]-P[r2+1][c1]+P[r1][c1];
+  }
+};
+// Diff array offline: d[l]+=v; d[r+1]-=v; then prefix sum.
+\end{lstlisting}
+
+\icpcsub{kadane}{Coordinate Compression \& Kadane}{O(n log n) / O(n)}
+\begin{lstlisting}
+vector<int> compress(const vector<ll>& a) {
+  vector<ll> v = a;
+  sort(all(v)); v.erase(unique(all(v)), v.end());
+  vector<int> r(a.size());
+  for (size_t i = 0; i < a.size(); i++)
+    r[i] = lower_bound(all(v), a[i]) - v.begin();
+  return r;
+}
+ll maxSubarray(const vector<ll>& a) { // non-empty
+  ll best = a[0], cur = 0;
+  for (ll x : a) { cur = max(x, cur + x); best = max(best, cur); }
+  return best;
+}
+\end{lstlisting}
+
+\icpcsub{mstack}{Monotonic Stack \& Largest Histogram}{O(n)}
+\begin{lstlisting}
+vector<int> nextGreater(const vector<ll>& a) {
+  int n = a.size(); vector<int> nxt(n, n); stack<int> st;
+  for (int i = 0; i < n; i++) {
+    while (!st.empty() && a[st.top()] < a[i])
+      nxt[st.top()] = i, st.pop();
+    st.push(i);
+  }
+  return nxt;
+}
+ll largestRect(const vector<ll>& h) {
+  int n = h.size(); stack<int> st; ll best = 0;
+  for (int i = 0; i <= n; i++) {
+    ll cur = (i == n) ? 0 : h[i];
+    while (!st.empty() && h[st.top()] >= cur) {
+      ll ht = h[st.top()]; st.pop();
+      int lf = st.empty() ? -1 : st.top();
+      best = max(best, ht * (i - lf - 1));
+    }
+    st.push(i);
+  }
+  return best;
+}
+\end{lstlisting}
+
+\icpcsub{lis}{LIS (Reconstruct)}{O(n log n)}
+\begin{lstlisting}
+// Strictly increasing; use upper_bound for non-decreasing.
+vector<ll> lisSeq(const vector<ll>& a) {
+  int n = a.size(); vector<ll> tail;
+  vector<int> tid, par(n, -1);
+  for (int i = 0; i < n; i++) {
+    int p = lower_bound(all(tail), a[i]) - tail.begin();
+    if (p == (int)tail.size())
+      tail.push_back(a[i]), tid.push_back(i);
+    else tail[p] = a[i], tid[p] = i;
+    par[i] = p > 0 ? tid[p - 1] : -1;
+  }
+  vector<ll> seq;
+  for (int i = tid.empty() ? -1 : tid.back(); i != -1; i = par[i])
+    seq.push_back(a[i]);
+  reverse(all(seq));
+  return seq;
+}
+\end{lstlisting}
+
+\icpcsub{bits}{Bit Tricks}{}
+\begin{multicols}{2}\raggedright
+\code{\_\_builtin\_popcountll(x)} set bits\par
+\code{\_\_builtin\_ctzll(x)} trail 0s ($x\neq 0$)\par
+\code{63-\_\_builtin\_clzll(x)} MSB idx\par
+\code{x \& -x} LSB; \code{x \& (x-1)} drop LSB\par
+\columnbreak
+\code{for(s=m;s;s=(s-1)\&m)} submasks\par
+\code{a+b = (a\textasciicircum b)+2*(a\&b)}\par
+\code{1LL << i} for $i \ge 31$\par
+\code{\_\_lg(x)} floor $\log_2 x$ ($x > 0$)\par
+\end{multicols}
